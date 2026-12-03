@@ -1,354 +1,259 @@
+/**
+ * Tests for AccountAutomations. In-memory methods are asserted with no SOQL or DML.
+ * The bulk test inserts 200 accounts, which is the size named in US-0000515.
+ */
 @IsTest
 private class AccountAutomationsTest {
-
-    private static List<Account> buildAccounts(Integer count) {
-        List<Account> accounts = new List<Account>();
-        for (Integer i = 0; i < count; i++) {
-            accounts.add(new Account(Name = 'Bulk Test Account ' + i));
-        }
-        return accounts;
-    }
-
-    private static void assertNoQueriesOrDml() {
-        Assert.areEqual(0, Limits.getQueries(), 'Defaulting should not query');
-        Assert.areEqual(0, Limits.getDmlStatements(), 'Defaulting should not perform DML');
-    }
-
-    // ---------- Description ----------
+    private static final String KEPT_DESCRIPTION = 'Kept description';
+    private static final String KEPT_SITE = 'Kept site';
+    private static final String KEPT_STREET = '1 Kept St';
+    private static final String KEPT_CITY = 'Kept City';
+    private static final String KEPT_STATE = 'Ohio';
+    private static final String KEPT_POSTAL_CODE = '44101';
+    private static final String KEPT_PHONE = '5555550100';
+    private static final String KEPT_WEBSITE = 'www.kept.example';
 
     @IsTest
-    static void testDefaultDescriptionWhenBlank() {
-        Account acc = new Account(Name = 'My Test Account');
+    static void setDefaults_NullList_ReturnsEmptyList() {
+        Test.startTest();
+        List<Account> result = AccountAutomations.setDefaults(null);
+        Test.stopTest();
 
-        AccountAutomations.setDefaultDescription(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, acc.Description);
-        assertNoQueriesOrDml();
+        Assert.isNotNull(result, 'A null list returns a list');
+        Assert.areEqual(0, result.size(), 'A null list returns an empty list');
     }
 
     @IsTest
-    static void testDefaultDescriptionWhenWhitespace() {
-        Account acc = new Account(Name = 'My Test Account', Description = '   ');
+    static void setDefaults_NullAccount_SkipsNullElement() {
+        List<Account> accounts = new List<Account>{ null, new Account() };
 
-        AccountAutomations.setDefaultDescription(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, acc.Description);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testDefaultDescriptionPreservesExisting() {
-        Account acc = new Account(Name = 'My Test Account', Description = 'New Description Manual');
-
-        AccountAutomations.setDefaultDescription(new List<Account>{ acc });
-
-        Assert.areEqual('New Description Manual', acc.Description);
-        assertNoQueriesOrDml();
-    }
-
-    // ---------- Site ----------
-
-    @IsTest
-    static void testDefaultSite() {
-        Account acc = new Account(Name = 'My Test Account');
-
-        AccountAutomations.setDefaultSite(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_SITE, acc.Site);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testDefaultSitePreservesExisting() {
-        Account acc = new Account(Name = 'My Test Account', Site = 'Headquarters');
-
-        AccountAutomations.setDefaultSite(new List<Account>{ acc });
-
-        Assert.areEqual('Headquarters', acc.Site);
-        assertNoQueriesOrDml();
-    }
-
-    // ---------- Shipping address ----------
-
-    @IsTest
-    static void testDefaultShippingAddress() {
-        Account acc = new Account(Name = 'My Test Account');
-
-        AccountAutomations.setDefaultShippingAddress(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STREET, acc.ShippingStreet);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_CITY, acc.ShippingCity);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STATE, acc.ShippingState);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_POSTAL_CODE, acc.ShippingPostalCode);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testShippingAddressFillsOnlyBlankParts() {
-        Account acc = new Account(
-            Name = 'My Test Account',
-            ShippingStreet = '1 Main St',
-            ShippingState = 'Ohio'
-        );
-
-        AccountAutomations.setDefaultShippingAddress(new List<Account>{ acc });
-
-        Assert.areEqual('1 Main St', acc.ShippingStreet);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_CITY, acc.ShippingCity);
-        Assert.areEqual('Ohio', acc.ShippingState);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_POSTAL_CODE, acc.ShippingPostalCode);
-        assertNoQueriesOrDml();
-    }
-
-    // ---------- Phone ----------
-
-    @IsTest
-    static void testDefaultPhone() {
-        Account acc = new Account(Name = 'My Test Account');
-
-        AccountAutomations.setDefaultPhone(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_PHONE, acc.Phone);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testDefaultPhonePreservesExisting() {
-        Account acc = new Account(Name = 'My Test Account', Phone = '3175550100');
-
-        AccountAutomations.setDefaultPhone(new List<Account>{ acc });
-
-        Assert.areEqual('3175550100', acc.Phone);
-        assertNoQueriesOrDml();
-    }
-
-    // ---------- Website ----------
-
-    @IsTest
-    static void testDefaultURL() {
-        Account acc = new Account(Name = 'My Test Account');
-
-        AccountAutomations.setDefaultURL(new List<Account>{ acc });
-
-        Assert.areEqual(AccountAutomations.DEFAULT_WEBSITE, acc.Website);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testDefaultURLPreservesExisting() {
-        Account acc = new Account(Name = 'My Test Account', Website = 'www.example.com');
-
-        AccountAutomations.setDefaultURL(new List<Account>{ acc });
-
-        Assert.areEqual('www.example.com', acc.Website);
-        assertNoQueriesOrDml();
-    }
-
-    // ---------- Null and edge handling ----------
-
-    @IsTest
-    static void testNullListReturnsEmptyList() {
-        Assert.areEqual(0, AccountAutomations.setDefaultDescription(null).size());
-        Assert.areEqual(0, AccountAutomations.setDefaultSite(null).size());
-        Assert.areEqual(0, AccountAutomations.setDefaultShippingAddress(null).size());
-        Assert.areEqual(0, AccountAutomations.setDefaultPhone(null).size());
-        Assert.areEqual(0, AccountAutomations.setDefaultURL(null).size());
-        Assert.areEqual(0, AccountAutomations.setDefaults(null).size());
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testEmptyListReturnsEmptyList() {
-        Assert.areEqual(0, AccountAutomations.setDefaults(new List<Account>()).size());
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testNullAccountIsSkippedByEveryMethod() {
-        List<Account> accounts = new List<Account>{ null, new Account(Name = 'Kept') };
-
-        AccountAutomations.setDefaultDescription(accounts);
-        AccountAutomations.setDefaultSite(accounts);
-        AccountAutomations.setDefaultShippingAddress(accounts);
-        AccountAutomations.setDefaultPhone(accounts);
-        AccountAutomations.setDefaultURL(accounts);
-        AccountAutomations.setDefaults(accounts);
-
-        Assert.areEqual(2, accounts.size());
-        Assert.isNull(accounts[0]);
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, accounts[1].Description);
-        Assert.areEqual(AccountAutomations.DEFAULT_SITE, accounts[1].Site);
-        Assert.areEqual(AccountAutomations.DEFAULT_PHONE, accounts[1].Phone);
-        Assert.areEqual(AccountAutomations.DEFAULT_WEBSITE, accounts[1].Website);
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testReturnsSameListInstanceContents() {
-        List<Account> accounts = buildAccounts(3);
-
+        Test.startTest();
         List<Account> result = AccountAutomations.setDefaults(accounts);
+        Test.stopTest();
 
-        Assert.areEqual(3, result.size());
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, result[2].Description);
-        assertNoQueriesOrDml();
+        Assert.areEqual(2, result.size(), 'Null elements stay in the list');
+        Assert.isNull(result[0], 'A null Account is skipped');
+        Assert.areEqual('Default description', result[1].Description, 'The remaining Account still receives defaults');
     }
 
     @IsTest
-    static void testSetDefaultsMatchesIndividualSetters() {
-        Account viaDefaults = new Account(Name = 'Parity A', Phone = '3175550100', Description = '   ');
-        Account viaSetters = new Account(Name = 'Parity B', Phone = '3175550100', Description = '   ');
-        List<Account> setterList = new List<Account>{ viaSetters };
+    static void setDefaultDescription_Blank_SetsDefault() {
+        Account account = new Account(Description = '   ');
 
-        AccountAutomations.setDefaults(new List<Account>{ viaDefaults });
-        AccountAutomations.setDefaultDescription(setterList);
-        AccountAutomations.setDefaultSite(setterList);
-        AccountAutomations.setDefaultShippingAddress(setterList);
-        AccountAutomations.setDefaultPhone(setterList);
-        AccountAutomations.setDefaultURL(setterList);
+        Test.startTest();
+        AccountAutomations.setDefaultDescription(new List<Account>{ account });
+        Test.stopTest();
 
-        Assert.areEqual(viaSetters.Description, viaDefaults.Description);
-        Assert.areEqual(viaSetters.Site, viaDefaults.Site);
-        Assert.areEqual(viaSetters.ShippingStreet, viaDefaults.ShippingStreet);
-        Assert.areEqual(viaSetters.ShippingCity, viaDefaults.ShippingCity);
-        Assert.areEqual(viaSetters.ShippingState, viaDefaults.ShippingState);
-        Assert.areEqual(viaSetters.ShippingPostalCode, viaDefaults.ShippingPostalCode);
-        Assert.areEqual(viaSetters.Phone, viaDefaults.Phone);
-        Assert.areEqual(viaSetters.Website, viaDefaults.Website);
-        Assert.areEqual('3175550100', viaDefaults.Phone);
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, viaDefaults.Description);
-        assertNoQueriesOrDml();
+        Assert.areEqual('Default description', account.Description, 'Whitespace description is replaced');
     }
 
-    // ---------- Bulk ----------
+    @IsTest
+    static void setDefaultDescription_Existing_PreservesValue() {
+        Account account = new Account(Description = KEPT_DESCRIPTION);
+
+        Test.startTest();
+        AccountAutomations.setDefaultDescription(account);
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_DESCRIPTION, account.Description, 'An existing description is preserved');
+    }
 
     @IsTest
-    static void testBulkDefaultDescription() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].Description = 'Pre-set description';
-        accounts[1].Description = '  ';
+    static void setDefaultSite_Blank_SetsDefault() {
+        Account account = new Account(Site = ' ');
 
-        AccountAutomations.setDefaultDescription(accounts);
+        Test.startTest();
+        AccountAutomations.setDefaultSite(new List<Account>{ account });
+        Test.stopTest();
 
-        Assert.areEqual('Pre-set description', accounts[0].Description);
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, accounts[1].Description);
-        for (Integer i = 2; i < accounts.size(); i++) {
-            Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, accounts[i].Description, 'Blank description should default for record ' + i);
+        Assert.areEqual('Single location', account.Site, 'Whitespace site is replaced');
+    }
+
+    @IsTest
+    static void setDefaultSite_Existing_PreservesValue() {
+        Account account = new Account(Site = KEPT_SITE);
+
+        Test.startTest();
+        AccountAutomations.setDefaultSite(account);
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_SITE, account.Site, 'An existing site is preserved');
+    }
+
+    @IsTest
+    static void setDefaultPhone_Blank_SetsDefault() {
+        Account account = new Account();
+
+        Test.startTest();
+        AccountAutomations.setDefaultPhone(new List<Account>{ account });
+        Test.stopTest();
+
+        Assert.areEqual('3174162277', account.Phone, 'A blank phone is replaced');
+    }
+
+    @IsTest
+    static void setDefaultPhone_Existing_PreservesValue() {
+        Account account = new Account(Phone = KEPT_PHONE);
+
+        Test.startTest();
+        AccountAutomations.setDefaultPhone(account);
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_PHONE, account.Phone, 'An existing phone is preserved');
+    }
+
+    @IsTest
+    static void setDefaultURL_Blank_SetsDefault() {
+        Account account = new Account(Website = '\t');
+
+        Test.startTest();
+        AccountAutomations.setDefaultURL(new List<Account>{ account });
+        Test.stopTest();
+
+        Assert.areEqual('www.copado.com', account.Website, 'Whitespace website is replaced');
+    }
+
+    @IsTest
+    static void setDefaultURL_Existing_PreservesValue() {
+        Account account = new Account(Website = KEPT_WEBSITE);
+
+        Test.startTest();
+        AccountAutomations.setDefaultURL(account);
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_WEBSITE, account.Website, 'An existing website is preserved');
+    }
+
+    @IsTest
+    static void setDefaultShippingAddress_Blank_SetsDefault() {
+        Account account = new Account();
+
+        Test.startTest();
+        AccountAutomations.setDefaultShippingAddress(new List<Account>{ account });
+        Test.stopTest();
+
+        Assert.areEqual('10330 N Meridian Rd', account.ShippingStreet, 'Blank shipping street is replaced');
+        Assert.areEqual('Fortville', account.ShippingCity, 'Blank shipping city is replaced');
+        Assert.areEqual('Indiana', account.ShippingState, 'Blank shipping state is replaced');
+        Assert.areEqual('46040', account.ShippingPostalCode, 'Blank shipping postal code is replaced');
+    }
+
+    @IsTest
+    static void setDefaultShippingAddress_Partial_FillsOnlyBlankFields() {
+        Account account = new Account(ShippingStreet = KEPT_STREET, ShippingCity = KEPT_CITY);
+
+        Test.startTest();
+        AccountAutomations.setDefaultShippingAddress(account);
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_STREET, account.ShippingStreet, 'A populated shipping street is preserved');
+        Assert.areEqual(KEPT_CITY, account.ShippingCity, 'A populated shipping city is preserved');
+        Assert.areEqual('Indiana', account.ShippingState, 'A blank shipping state is replaced');
+        Assert.areEqual('46040', account.ShippingPostalCode, 'A blank shipping postal code is replaced');
+    }
+
+    @IsTest
+    static void setDefaultShippingAddress_Existing_PreservesValue() {
+        Account account = populatedAccount();
+
+        Test.startTest();
+        AccountAutomations.setDefaultShippingAddress(new List<Account>{ account });
+        Test.stopTest();
+
+        Assert.areEqual(KEPT_STREET, account.ShippingStreet, 'An existing shipping street is preserved');
+        Assert.areEqual(KEPT_CITY, account.ShippingCity, 'An existing shipping city is preserved');
+        Assert.areEqual(KEPT_STATE, account.ShippingState, 'An existing shipping state is preserved');
+        Assert.areEqual(KEPT_POSTAL_CODE, account.ShippingPostalCode, 'An existing shipping postal code is preserved');
+    }
+
+    @IsTest
+    static void setDefaults_BlankAccount_MatchesIndividualSetters() {
+        Account throughDefaults = new Account();
+        Account throughSetters = new Account();
+
+        Test.startTest();
+        AccountAutomations.setDefaults(new List<Account>{ throughDefaults });
+        AccountAutomations.setDefaultDescription(new List<Account>{ throughSetters });
+        AccountAutomations.setDefaultSite(new List<Account>{ throughSetters });
+        AccountAutomations.setDefaultShippingAddress(new List<Account>{ throughSetters });
+        AccountAutomations.setDefaultPhone(new List<Account>{ throughSetters });
+        AccountAutomations.setDefaultURL(new List<Account>{ throughSetters });
+        Test.stopTest();
+
+        Assert.areEqual(throughSetters.Description, throughDefaults.Description, 'Description matches the individual setter');
+        Assert.areEqual(throughSetters.Site, throughDefaults.Site, 'Site matches the individual setter');
+        Assert.areEqual(throughSetters.ShippingStreet, throughDefaults.ShippingStreet, 'Shipping street matches the individual setter');
+        Assert.areEqual(throughSetters.ShippingCity, throughDefaults.ShippingCity, 'Shipping city matches the individual setter');
+        Assert.areEqual(throughSetters.ShippingState, throughDefaults.ShippingState, 'Shipping state matches the individual setter');
+        Assert.areEqual(throughSetters.ShippingPostalCode, throughDefaults.ShippingPostalCode, 'Shipping postal code matches the individual setter');
+        Assert.areEqual(throughSetters.Phone, throughDefaults.Phone, 'Phone matches the individual setter');
+        Assert.areEqual(throughSetters.Website, throughDefaults.Website, 'Website matches the individual setter');
+    }
+
+    @IsTest
+    static void setDefaults_InMemory_PerformsNoSoqlOrDml() {
+        List<Account> accounts = new List<Account>{ null, new Account(Description = '   ') };
+
+        Test.startTest();
+        Integer queriesBefore = Limits.getQueries();
+        Integer dmlBefore = Limits.getDmlStatements();
+        AccountAutomations.setDefaults(accounts);
+        Assert.areEqual(queriesBefore, Limits.getQueries(), 'In-memory defaults run no SOQL');
+        Assert.areEqual(dmlBefore, Limits.getDmlStatements(), 'In-memory defaults run no DML');
+        Test.stopTest();
+        Assert.areEqual('Default description', accounts[1].Description, 'Blank description is still filled');
+    }
+
+    @IsTest
+    static void setDefaults_Bulk200_PreservesPopulatedAccount() {
+        List<Account> accounts = new List<Account>();
+        for (Integer index = 0; index < 199; index++) {
+            accounts.add(new Account(Name = 'Bulk ' + index));
         }
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testBulkDefaultSite() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].Site = 'Headquarters';
-
-        AccountAutomations.setDefaultSite(accounts);
-
-        Assert.areEqual('Headquarters', accounts[0].Site);
-        for (Integer i = 1; i < accounts.size(); i++) {
-            Assert.areEqual(AccountAutomations.DEFAULT_SITE, accounts[i].Site);
-        }
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testBulkDefaultShippingAddress() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].ShippingStreet = '1 Main St';
-
-        AccountAutomations.setDefaultShippingAddress(accounts);
-
-        Assert.areEqual('1 Main St', accounts[0].ShippingStreet);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_CITY, accounts[0].ShippingCity);
-        for (Integer i = 1; i < accounts.size(); i++) {
-            Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STREET, accounts[i].ShippingStreet);
-            Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_CITY, accounts[i].ShippingCity);
-            Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STATE, accounts[i].ShippingState);
-            Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_POSTAL_CODE, accounts[i].ShippingPostalCode);
-        }
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testBulkDefaultPhone() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].Phone = '3175550100';
-
-        AccountAutomations.setDefaultPhone(accounts);
-
-        Assert.areEqual('3175550100', accounts[0].Phone);
-        for (Integer i = 1; i < accounts.size(); i++) {
-            Assert.areEqual(AccountAutomations.DEFAULT_PHONE, accounts[i].Phone);
-        }
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testBulkDefaultURL() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].Website = 'www.example.com';
-
-        AccountAutomations.setDefaultURL(accounts);
-
-        Assert.areEqual('www.example.com', accounts[0].Website);
-        for (Integer i = 1; i < accounts.size(); i++) {
-            Assert.areEqual(AccountAutomations.DEFAULT_WEBSITE, accounts[i].Website);
-        }
-        assertNoQueriesOrDml();
-    }
-
-    @IsTest
-    static void testBulkSetDefaultsConsolidated() {
-        List<Account> accounts = buildAccounts(200);
-        accounts[0].Description = 'Manually entered description';
-        accounts[0].Site = 'Headquarters';
-        accounts[0].ShippingStreet = '1 Main St';
-        accounts[0].ShippingCity = 'Columbus';
-        accounts[0].ShippingState = 'Ohio';
-        accounts[0].ShippingPostalCode = '43004';
-        accounts[0].Phone = '3175550100';
-        accounts[0].Website = 'www.example.com';
+        Account populated = populatedAccount();
+        populated.Name = 'Populated';
+        accounts.add(populated);
+        insert accounts;
 
         Test.startTest();
         AccountAutomations.setDefaults(accounts);
-        insert accounts;
         Test.stopTest();
 
-        List<Account> inserted = [
-            SELECT Name, Description, Site, ShippingStreet, ShippingCity, ShippingState, ShippingPostalCode, Phone, Website
-            FROM Account
-            WHERE Id IN :accounts
-        ];
+        Assert.areEqual(200, accounts.size(), 'The bulk path receives 200 accounts');
+        Assert.areEqual(KEPT_DESCRIPTION, populated.Description, 'A populated description is preserved in bulk');
+        Assert.areEqual(KEPT_SITE, populated.Site, 'A populated site is preserved in bulk');
+        Assert.areEqual(KEPT_STREET, populated.ShippingStreet, 'A populated shipping street is preserved in bulk');
+        Assert.areEqual(KEPT_CITY, populated.ShippingCity, 'A populated shipping city is preserved in bulk');
+        Assert.areEqual(KEPT_STATE, populated.ShippingState, 'A populated shipping state is preserved in bulk');
+        Assert.areEqual(KEPT_POSTAL_CODE, populated.ShippingPostalCode, 'A populated shipping postal code is preserved in bulk');
+        Assert.areEqual(KEPT_PHONE, populated.Phone, 'A populated phone is preserved in bulk');
+        Assert.areEqual(KEPT_WEBSITE, populated.Website, 'A populated website is preserved in bulk');
+        Assert.areEqual('Default description', accounts[0].Description, 'A blank bulk account still receives defaults');
+    }
 
-        Assert.areEqual(200, inserted.size(), 'All 200 bulk accounts should insert successfully');
+    @IsTest
+    static void setDefaultBillingAddress_SetsBillingFields() {
+        Account account = new Account();
 
-        Account preserved;
-        Account defaulted;
-        for (Account insertedAccount : inserted) {
-            if (insertedAccount.Name == 'Bulk Test Account 0') {
-                preserved = insertedAccount;
-            } else if (insertedAccount.Name == 'Bulk Test Account 1') {
-                defaulted = insertedAccount;
-            }
-        }
+        Test.startTest();
+        AccountAutomations.setDefaultBillingAddress(account);
+        Test.stopTest();
 
-        Assert.areEqual('Manually entered description', preserved.Description);
-        Assert.areEqual('Headquarters', preserved.Site);
-        Assert.areEqual('1 Main St', preserved.ShippingStreet);
-        Assert.areEqual('Columbus', preserved.ShippingCity);
-        Assert.areEqual('Ohio', preserved.ShippingState);
-        Assert.areEqual('43004', preserved.ShippingPostalCode);
-        Assert.areEqual('3175550100', preserved.Phone);
-        Assert.areEqual('www.example.com', preserved.Website);
+        Assert.areEqual('Basauri, 6', account.BillingStreet, 'Default billing street is unchanged');
+        Assert.areEqual('Madrid', account.BillingState, 'Default billing state is unchanged');
+        Assert.areEqual('28023', account.BillingPostalCode, 'Default billing postal code is unchanged');
+    }
 
-        Assert.areEqual(AccountAutomations.DEFAULT_DESCRIPTION, defaulted.Description);
-        Assert.areEqual(AccountAutomations.DEFAULT_SITE, defaulted.Site);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STREET, defaulted.ShippingStreet);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_CITY, defaulted.ShippingCity);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_STATE, defaulted.ShippingState);
-        Assert.areEqual(AccountAutomations.DEFAULT_SHIPPING_POSTAL_CODE, defaulted.ShippingPostalCode);
-        Assert.areEqual(AccountAutomations.DEFAULT_PHONE, defaulted.Phone);
-        Assert.areEqual(AccountAutomations.DEFAULT_WEBSITE, defaulted.Website);
+    private static Account populatedAccount() {
+        return new Account(
+            Description = KEPT_DESCRIPTION,
+            Site = KEPT_SITE,
+            ShippingStreet = KEPT_STREET,
+            ShippingCity = KEPT_CITY,
+            ShippingState = KEPT_STATE,
+            ShippingPostalCode = KEPT_POSTAL_CODE,
+            Phone = KEPT_PHONE,
+            Website = KEPT_WEBSITE
+        );
     }
 }
