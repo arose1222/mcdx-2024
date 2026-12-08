@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<CustomField xmlns="http://soap.sforce.com/2006/04/metadata">
+    <fullName>Agentia_Escalation_Reason__c</fullName>
+    <description>Records why a case was escalated so the reason travels with the case instead of living only in comments.</description>
+    <inlineHelpText>Choose why this case was escalated. Required when Status is Escalated.</inlineHelpText>
+    <label>Agentia Escalation Reason</label>
+    <required>false</required>
+    <trackFeedHistory>false</trackFeedHistory>
+    <trackHistory>false</trackHistory>
+    <trackTrending>false</trackTrending>
+    <type>Picklist</type>
+    <valueSet>
+        <restricted>true</restricted>
+        <valueSetDefinition>
+            <sorted>false</sorted>
+            <value>
+                <fullName>Product defect</fullName>
+                <default>false</default>
+                <label>Product defect</label>
+            </value>
+            <value>
+                <fullName>Billing dispute</fullName>
+                <default>false</default>
+                <label>Billing dispute</label>
+            </value>
+            <value>
+                <fullName>SLA breach</fullName>
+                <default>false</default>
+                <label>SLA breach</label>
+            </value>
+            <value>
+                <fullName>Customer request</fullName>
+                <default>false</default>
+                <label>Customer request</label>
+            </value>
+        </valueSetDefinition>
+    </valueSet>
+</CustomField>
