@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<EmailTemplate xmlns="http://soap.sforce.com/2006/04/metadata">
+    <available>true</available>
+    <description>Notice sent when a case is escalated. Includes the account support tier. Deploy with the Agentia Case Escalation Notice flow so the template is not left behind.</description>
+    <encodingKey>UTF-8</encodingKey>
+    <name>Agentia Case Escalation Notice</name>
+    <style>none</style>
+    <subject>Case {!Case.CaseNumber} escalated: {!Case.Agentia_Escalation_Reason__c}</subject>
+    <type>text</type>
+    <uiType>Aloha</uiType>
+</EmailTemplate>
